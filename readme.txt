@@ -4,7 +4,7 @@ Tags: pwa, progressive web apps, offline, add to homescreen, manifest
 Donate link: https://www.paypal.com/paypalme/amanstacker
 Requires PHP: 7.4
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 5.12
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -268,6 +268,7 @@ Major update! Hyper PWA has been rebuilt from scratch with a redesigned interfac
 * Fixed: Push notification token rotation error by handling `pushsubscriptionchange` in the service worker and replacing `old_endpoint` seamlessly.
 * Improved: Client push SDK now stores site metadata in IndexedDB for reliable background service worker sync and runs periodic subscription checks.
 * Maintenance: Updated minified production push SDK (`hypwa-push-sdk.min.js`).
+* Maintenance: Tested compatibility up to WordPress 7.2.
 
 = 5.11 =
 
