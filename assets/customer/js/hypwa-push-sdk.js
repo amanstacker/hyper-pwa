@@ -35,6 +35,8 @@
                 return;
             }
 
+            this.persistMetaForSW();
+
             // Retrieve permission status
             if (Notification.permission === 'granted') {
                 await this.syncSubscription();
@@ -42,6 +44,28 @@
             } else if (Notification.permission === 'default') {
                 this.showOptInBanner();
             }
+        }
+
+        persistMetaForSW() {
+            if (!('indexedDB' in window) || !this.siteId) return;
+            try {
+                const req = indexedDB.open('hyperpushx_meta_db', 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('meta')) {
+                        db.createObjectStore('meta');
+                    }
+                };
+                req.onsuccess = (e) => {
+                    try {
+                        const db = e.target.result;
+                        const tx = db.transaction('meta', 'readwrite');
+                        const store = tx.objectStore('meta');
+                        store.put(this.siteId, 'site_id');
+                        store.put(this.backendUrl, 'backend_url');
+                    } catch (err) {}
+                };
+            } catch (e) {}
         }
 
         setupBadgeClearListeners() {
@@ -244,10 +268,14 @@
                     return;
                 }
 
-                // If subscriberId is missing or endpoint changed, sync to backend
+                // If subscriberId is missing, endpoint changed, or 24h passed since last sync, re-sync with backend
                 const storedEndpoint = localStorage.getItem('hypwa_push_sub_endpoint');
-                if (!this.subscriberId || storedEndpoint !== existingSub.endpoint) {
-                    await this.uploadSubscription(existingSub);
+                const lastSyncedAt = parseInt(localStorage.getItem('hypwa_push_sub_synced_at') || '0', 10);
+                const needsPeriodicSync = !lastSyncedAt || (Date.now() - lastSyncedAt) > 86400000;
+
+                if (!this.subscriberId || storedEndpoint !== existingSub.endpoint || needsPeriodicSync) {
+                    const oldEndpoint = (storedEndpoint && storedEndpoint !== existingSub.endpoint) ? storedEndpoint : null;
+                    await this.uploadSubscription(existingSub, oldEndpoint);
                 }
             } catch (err) {
                 console.warn('Hyper PWA Push: Subscription sync notice:', err);
@@ -284,7 +312,7 @@
             }
         }
 
-        async uploadSubscription(subscription) {
+        async uploadSubscription(subscription, oldEndpoint = null) {
             try {
                 if (!subscription) return;
 
@@ -304,6 +332,10 @@
                     language: navigator.language || 'en'
                 };
 
+                if (oldEndpoint) {
+                    payload.old_endpoint = oldEndpoint;
+                }
+
                 const subResponse = await fetch(`${this.backendUrl}/api/v1/sdk/subscribe`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -319,6 +351,7 @@
                 localStorage.setItem(STORAGE_KEY_SUB_ID, this.subscriberId);
                 localStorage.setItem('hypux_subscriber_id', this.subscriberId);
                 localStorage.setItem('hypwa_push_sub_endpoint', subscription.endpoint);
+                localStorage.setItem('hypwa_push_sub_synced_at', String(Date.now()));
 
                 hypwaLog('Hyper PWA Push: Successfully subscribed / synchronized push notifications.');
             } catch (err) {

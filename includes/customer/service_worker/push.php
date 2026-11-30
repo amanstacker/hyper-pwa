@@ -228,4 +228,101 @@ self.addEventListener('notificationclose', function(event) {
     }
 });
 
+function hypwaGetStoredMeta() {
+    return new Promise(function(resolve) {
+        if (!('indexedDB' in self)) {
+            return resolve({});
+        }
+        try {
+            var req = indexedDB.open('hyperpushx_meta_db', 1);
+            req.onupgradeneeded = function(e) {
+                var db = e.target.result;
+                if (!db.objectStoreNames.contains('meta')) {
+                    db.createObjectStore('meta');
+                }
+            };
+            req.onsuccess = function(e) {
+                try {
+                    var db = e.target.result;
+                    if (!db.objectStoreNames.contains('meta')) {
+                        return resolve({});
+                    }
+                    var tx = db.transaction('meta', 'readonly');
+                    var store = tx.objectStore('meta');
+                    var r1 = store.get('site_id');
+                    var r2 = store.get('backend_url');
+                    var meta = {};
+                    r1.onsuccess = function() { meta.siteId = r1.result || null; };
+                    r2.onsuccess = function() { meta.backendUrl = r2.result || null; };
+                    tx.oncomplete = function() { resolve(meta); };
+                    tx.onerror = function() { resolve({}); };
+                } catch (err) {
+                    resolve({});
+                }
+            };
+            req.onerror = function() { resolve({}); };
+        } catch (err) {
+            resolve({});
+        }
+    });
+}
+
+function hypwaUint8ArrayToBase64(buffer) {
+    if (!buffer) return '';
+    var bytes = new Uint8Array(buffer);
+    var binary = '';
+    for (var i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+}
+
+self.addEventListener('pushsubscriptionchange', function(event) {
+    event.waitUntil(
+        hypwaGetStoredMeta().then(function(meta) {
+            var resolvedBackend = backendUrl || meta.backendUrl || 'https://hyperpushx.com';
+            var resolvedSiteId = meta.siteId;
+            if (!resolvedSiteId) {
+                return;
+            }
+
+            var subPromise = event.newSubscription
+                ? Promise.resolve(event.newSubscription)
+                : (event.oldSubscription && event.oldSubscription.options && event.oldSubscription.options.applicationServerKey
+                    ? self.registration.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: event.oldSubscription.options.applicationServerKey
+                    })
+                    : Promise.resolve(null));
+
+            return subPromise.then(function(newSub) {
+                if (!newSub) return;
+
+                var p256dh = hypwaUint8ArrayToBase64(newSub.getKey('p256dh'));
+                var auth = hypwaUint8ArrayToBase64(newSub.getKey('auth'));
+                if (!p256dh || !auth) return;
+
+                var payload = {
+                    site_id: resolvedSiteId,
+                    endpoint: newSub.endpoint,
+                    public_key: p256dh,
+                    auth_token: auth
+                };
+
+                if (event.oldSubscription && event.oldSubscription.endpoint && event.oldSubscription.endpoint !== newSub.endpoint) {
+                    payload.old_endpoint = event.oldSubscription.endpoint;
+                }
+
+                return fetch(resolvedBackend + '/api/v1/sdk/subscribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            });
+        }).catch(function(err) {
+            console.warn('HyperPush SW: pushsubscriptionchange sync failed:', err);
+        })
+    );
+});
+
 JS;

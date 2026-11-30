@@ -4,8 +4,8 @@ Tags: pwa, progressive web apps, offline, add to homescreen, manifest
 Donate link: https://www.paypal.com/paypalme/amanstacker
 Requires PHP: 7.4
 Requires at least: 6.0
-Tested up to: 7.1
-Stable tag: 5.11
+Tested up to: 7.2
+Stable tag: 5.12
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -240,6 +240,9 @@ We actively monitor feedback and regularly release updates with bug fixes, impro
 
 == Upgrade Notice ==
 
+= 5.12 =
+Fixes push notification subscription token rotation handling in the service worker and adds periodic subscription sync.
+
 = 5.11 =
 Adds interactive iPhone Live Preview for iOS & Safari, new Auto Display Install Prompt toggle, persistent iOS prompt handling, and enhanced App Badging for push notifications.
 
@@ -259,6 +262,13 @@ Adds new Gutenberg Block, Shortcode, RTL support, and layout fixes. Updates comp
 Major update! Hyper PWA has been rebuilt from scratch with a redesigned interface, better performance, and powerful new PWA capabilities.
 
 == Changelog ==
+
+= 5.12 =
+
+* Fixed: Push notification token rotation error by handling `pushsubscriptionchange` in the service worker and replacing `old_endpoint` seamlessly.
+* Improved: Client push SDK now stores site metadata in IndexedDB for reliable background service worker sync and runs periodic subscription checks.
+* Maintenance: Updated minified production push SDK (`hypwa-push-sdk.min.js`).
+* Maintenance: Tested compatibility up to WordPress 7.2.
 
 = 5.11 =
 
