@@ -268,10 +268,10 @@
                     return;
                 }
 
-                // If subscriberId is missing, endpoint changed, or 24h passed since last sync, re-sync with backend
+                // If subscriberId is missing, endpoint changed, or 7 days passed since last sync, re-sync with backend
                 const storedEndpoint = localStorage.getItem('hypwa_push_sub_endpoint');
                 const lastSyncedAt = parseInt(localStorage.getItem('hypwa_push_sub_synced_at') || '0', 10);
-                const needsPeriodicSync = !lastSyncedAt || (Date.now() - lastSyncedAt) > 86400000;
+                const needsPeriodicSync = !lastSyncedAt || (Date.now() - lastSyncedAt) > 604800000;
 
                 if (!this.subscriberId || storedEndpoint !== existingSub.endpoint || needsPeriodicSync) {
                     const oldEndpoint = (storedEndpoint && storedEndpoint !== existingSub.endpoint) ? storedEndpoint : null;
