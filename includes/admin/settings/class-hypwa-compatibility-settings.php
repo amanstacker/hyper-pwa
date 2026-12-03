@@ -39,6 +39,11 @@ class HYPWA_Compatibility_Settings {
                 'label' => esc_html__('Better Messages', 'hyper-pwa'),
                 'desc'  => esc_html__('Keeps Better Messages live chat and push notifications working smoothly without caching delays.', 'hyper-pwa'),
             ],
+            'buddypress'      => [
+                'id'    => 'comp_buddypress',
+                'label' => esc_html__('BuddyPress', 'hyper-pwa'),
+                'desc'  => esc_html__('Keeps BuddyPress activity feeds, member profiles, notifications, and messages live without caching issues.', 'hyper-pwa'),
+            ],
             'airlift'     => [
                 'id'    => 'comp_airlift',
                 'label' => esc_html__('Airlift', 'hyper-pwa'),
